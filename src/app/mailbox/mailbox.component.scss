@@ -1,0 +1,248 @@
+// ── Dimensions ───────────────────────────────────────
+$W: 380px;
+$H: 260px;
+$flap-h: 130px;
+$peek: 52px;
+
+// ── Burgundy palette ─────────────────────────────────
+$base:        #8b1a2f;   // main body
+$base-dark:   #6b1223;   // darker for depth / shadows
+$base-light:  #a82840;   // lighter for flap inner face
+$base-inner:  #c0415a;   // inner triangle (flap interior color)
+$crease:      #5a0f1e;   // fold crease lines
+
+* { box-sizing: border-box; }
+
+.scene {
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ── Envelope wrapper ──────────────────────────────────
+.envelope-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding-top: $peek + 10px;
+}
+
+.hint {
+  color: black;
+  font-size: 0.82rem;
+  user-select: none;
+  pointer-events: none;
+}
+
+// ── Envelope shell ────────────────────────────────────
+// NO filter here — filter creates a stacking context that breaks
+// pointer-events and z-index for children outside the envelope bounds.
+.envelope {
+  position: relative;
+  width: $W;
+  height: $H;
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+// ─────────────────────────────────────────────────────
+// z-index map:
+//   1  env-back (body rectangle)
+//   2  flap-left / flap-right / flap-bottom  (when open, z:5)
+//   4  items-layer
+//   6  flap-top (closed) / 2 (open)
+// ─────────────────────────────────────────────────────
+
+// z:1 — body
+.env-back {
+  position: absolute;
+  inset: 0;
+  background: $base;
+  border-radius: 3px;
+  z-index: 1;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.55), 0 2px 4px rgba(0,0,0,0.3);
+  transition: box-shadow 0.3s;
+
+  .envelope:hover & {
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65), 0 3px 6px rgba(0,0,0,0.35);
+  }
+}
+
+// ── Fold crease lines (SVG overlay) ──────────────────
+.env-creases {
+  position: absolute;
+  inset: 0;
+  z-index: 6; // above everything so creases always show
+  pointer-events: none;
+}
+
+// ── Side & bottom flaps ───────────────────────────────
+.flap { position: absolute; width: 0; height: 0; }
+
+// z:5 — left & right side triangles
+.flap-left {
+  z-index: 5;
+  bottom: 0; left: 0;
+  border-bottom: $H solid $base-dark;
+  border-right:  ($W) solid transparent;
+  pointer-events: none;
+}
+// Right diagonal fold
+.flap-right {
+  z-index: 5;
+  bottom: 0; right: 0;
+  border-bottom: $H solid $base-dark;
+  border-left:   ($W) solid transparent;
+  pointer-events: none;
+}
+// Bottom flap
+.flap-bottom {
+  z-index: 5;
+  bottom: 0; left: 0;
+  border-left:   ($W / 2) solid $base-dark;
+  border-right:  ($W / 2) solid $base-dark;
+  border-bottom: ($H * 0.45) solid $base-dark;
+  pointer-events: none;
+}
+
+// ── Items layer ───────────────────────────────────────
+.items-layer {
+  position: absolute;
+  z-index: 4;  // always below flap-left/right/bottom (z:5)
+  left: 24px;
+  right: 24px;
+  bottom: 12px;
+  height: 140px;
+  pointer-events: none;
+  transition: bottom 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &.open {
+    bottom: $H * 0.55;
+    pointer-events: all;
+  }
+}
+
+.mail-item.inside {
+  position: absolute;
+  left: 0; right: 0;
+  background: #fff;
+  border-radius: 5px;
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  bottom: calc(var(--i, 0) * 7px);
+  transform: rotate(calc(var(--i, 0) * 3deg - 3deg));
+  transition: box-shadow 0.2s;
+
+  img {
+    display: block; width: 100%;
+    height: 95px; object-fit: cover;
+    pointer-events: none;
+  }
+  p {
+    padding: 8px 10px; margin: 0;
+    font-size: 0.78rem; line-height: 1.7;
+    color: #333; direction: rtl;
+    text-align: right; white-space: pre-line;
+    pointer-events: none;
+  }
+  &:hover  { box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  &:active { cursor: grabbing; }
+}
+
+// ── Top flap ─────────────────────────────────────────
+// Triangular pointed flap, burgundy with lighter inner face
+.flap-top {
+  position: absolute;
+  top: 0; left: 0;
+  width: $W;
+  height: $flap-h;
+  z-index: 7;  // above items (z:6) when closed — seals envelope
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  cursor: pointer;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+              z-index 0s 0.3s;
+}
+
+.flap-top-outer {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: $base;
+}
+
+// Inner lighter face (visible on the inside when flap folds back)
+.flap-top-inner {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(2% 0, 98% 0, 50% 96%);
+  background: $base-inner;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.envelope.open {
+  .flap-top {
+    transform: rotateX(180deg);
+    z-index: 2;  // below items (z:6) when open — items peek above
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+                z-index 0s 0.3s;
+  }
+  .flap-top-inner { opacity: 1; }
+}
+
+// ── Wax seal ──────────────────────────────────────────
+.wax-seal {
+  position: absolute;
+  left: 50%;
+  top: $flap-h - 20px;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 48px;
+  z-index: 7;
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+
+  img {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+    mix-blend-mode: multiply;
+  }
+
+  .envelope.open & {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.5);
+  }
+}
+
+// ── Free items ────────────────────────────────────────
+.mail-item.free {
+  position: fixed;
+  width: 260px;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+
+  img { display: block; width: 100%; height: 180px; object-fit: cover; pointer-events: none; }
+  p   { padding: 14px; margin: 0; font-size: 0.88rem; line-height: 1.9;
+        color: #333; direction: rtl; text-align: right;
+        white-space: pre-line; pointer-events: none; min-height: 80px; }
+
+  &:active { cursor: grabbing; }
+  &:hover  { box-shadow: 0 12px 36px rgba(0,0,0,0.6); }
+  &.hidden { display: none; }
+}

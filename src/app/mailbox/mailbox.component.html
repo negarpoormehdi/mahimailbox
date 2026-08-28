@@ -1,0 +1,82 @@
+<div class="scene">
+
+  <!-- ══ Free-floating items ══ -->
+  <div
+    *ngFor="let item of items; trackBy: trackById"
+    [id]="'mail-item-' + item.id"
+    class="mail-item free"
+    [class.is-image]="item.type === 'image'"
+    [class.is-text]="item.type === 'text'"
+    [class.hidden]="!item.free"
+    [style.left.px]="item.x"
+    [style.top.px]="item.y"
+    [style.zIndex]="item.zIndex"
+    (mousedown)="onMouseDown($event, item)"
+    (touchstart)="onMouseDown($event, item)"
+    (click)="$event.stopPropagation()"
+  >
+    <img *ngIf="item.type === 'image'" [src]="item.content" [alt]="item.label" draggable="false" />
+    <p   *ngIf="item.type === 'text'">{{ item.content }}</p>
+  </div>
+
+  <!-- ══ Envelope ══ -->
+  <div class="envelope-wrapper">
+    <div class="envelope" [class.open]="isOpen">
+
+      <!-- z:1 base rectangle -->
+      <div class="env-back"></div>
+
+      <!-- z:5 side + bottom flaps -->
+      <div class="flap flap-left"></div>
+      <div class="flap flap-right"></div>
+      <div class="flap flap-bottom"></div>
+
+      <!-- z:4 items -->
+      <div class="items-layer" [class.open]="isOpen">
+        <div
+          *ngFor="let item of insideItems; trackBy: trackById; let i = index"
+          [id]="'mail-item-inside-' + item.id"
+          class="mail-item inside"
+          [class.is-image]="item.type === 'image'"
+          [class.is-text]="item.type === 'text'"
+          [style.--i]="i"
+          [style.zIndex]="4"
+          (mousedown)="onMouseDown($event, item)"
+          (touchstart)="onMouseDown($event, item)"
+          (click)="$event.stopPropagation()"
+        >
+          <img *ngIf="item.type === 'image'" [src]="item.content" [alt]="item.label" draggable="false" />
+          <p   *ngIf="item.type === 'text'">{{ item.content }}</p>
+        </div>
+      </div>
+
+      <!-- z:6/2 top flap with inner face -->
+      <div class="flap-top" (click)="toggleEnvelope($event)">
+        <div class="flap-top-outer"></div>
+        <div class="flap-top-inner"></div>
+      </div>
+
+      <!-- Wax seal -->
+      <div class="wax-seal">
+        <img src="assets/redstamp.jpeg" alt="stamp" draggable="false" />
+      </div>
+
+      <!-- SVG crease lines -->
+      <svg class="env-creases" [attr.viewBox]="'0 0 ' + 380 + ' ' + 260" preserveAspectRatio="none">
+        <!-- Left diagonal crease -->
+        <line x1="0" y1="0" x2="190" y2="130" stroke="#5a0f1e" stroke-width="1" opacity="0.5"/>
+        <!-- Right diagonal crease -->
+        <line x1="380" y1="0" x2="190" y2="130" stroke="#5a0f1e" stroke-width="1" opacity="0.5"/>
+        <!-- Bottom crease -->
+        <line x1="0" y1="260" x2="190" y2="130" stroke="#5a0f1e" stroke-width="1" opacity="0.5"/>
+        <line x1="380" y1="260" x2="190" y2="130" stroke="#5a0f1e" stroke-width="1" opacity="0.5"/>
+      </svg>
+
+    </div>
+
+    <p class="hint" *ngIf="!isOpen">کلیک کن تا باز بشه</p>
+    <p class="hint" *ngIf="isOpen && insideItems.length > 0">بکش بیرون </p>
+    <p class="hint" *ngIf="isOpen && insideItems.length === 0">همه چیز رو درآوردی</p>
+  </div>
+
+</div>
